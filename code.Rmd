@@ -1,0 +1,101 @@
+---
+title: "final R code"
+output: html_document
+date: "2024-05-11"
+---
+
+
+# Import the library
+library(dplyr)
+
+# Load the datasets
+telecom_customer_churn <- read_csv("final project/week 6/telecom_customer_churn.csv")
+telecom_zipcode_population <- read_csv("final project/week 6/telecom_zipcode_population.csv")
+
+# Merge the datasets based on Zip Code
+merged_telecom <- left_join(telecom_customer_churn, telecom_zipcode_population, by = "Zip Code")
+
+# Check if the merge was successful
+head(merged_telecom)
+
+# Check column names of merged_telecom
+colnames(merged_telecom)
+
+
+# Check column names of merged_telecom
+colnames(merged_telecom)
+
+# Check unique values of Customer Status
+unique(merged_telecom$`Customer Status`)
+
+
+# Recode Customer Status into binary outcome variable (Churned = 1, Not churned = 0)
+merged_telecom$Churn <- ifelse(merged_telecom$`Customer Status` == "Churned", 1, 0)
+
+# Perform logistic regression with the new binary outcome variable (Churn)
+logistic_model <- glm(Churn ~ Contract + `Tenure in Months` + Age + Population,
+                      data = merged_telecom, family = binomial)
+
+# Summarize the logistic regression model
+summary(logistic_model)
+
+
+# Install and load the pROC package (if not already installed)
+install.packages("pROC")
+library(pROC)
+
+# Load the datasets
+telecom_customer_churn <- read_csv("final project/week 6/telecom_customer_churn.csv")
+telecom_zipcode_population <- read_csv("final project/week 6/telecom_zipcode_population.csv")
+
+# Predict probabilities of churn using the logistic regression model
+predictions <- predict(logistic_model, type = "response")
+
+# Create a ROC curve
+roc_obj <- roc(merged_telecom$Churn, predictions)
+
+# Plot ROC curve
+plot(roc_obj, main = "ROC Curve for Churn Prediction", col = "blue", lwd = 2)
+
+# Add AUC (Area Under the Curve) to the plot
+auc_val <- round(auc(roc_obj), 2)
+legend("bottomright", legend = paste("AUC =", auc_val), col = "blue", lty = 1, cex = 0.8)
+
+
+# Install and load the glmnet package (if not already installed)
+install.packages("glmnet")
+library(glmnet)
+
+
+# Create the outcome vector y
+y <- ifelse(merged_telecom$`Customer Status` == "Churned", 1, 0)
+
+# Create the predictor matrix X
+X <- model.matrix(~ Contract + `Tenure in Months` + Age + Population, data = merged_telecom)
+
+
+# Perform LASSO logistic regression
+lasso_model <- cv.glmnet(X, y, family = "binomial", alpha = 1)
+
+# Plot the cross-validated mean squared error (mse) vs. log(lambda)
+plot(lasso_model)
+
+# Perform ridge logistic regression
+ridge_model <- cv.glmnet(X, y, family = "binomial", alpha = 0)
+
+# Plot the cross-validated mean squared error (mse) vs. log(lambda)
+plot(ridge_model)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
